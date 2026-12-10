@@ -1,9 +1,16 @@
+from decimal import Decimal
+from db import lire, ecrire, get_connection
+from security import (
+    hacher_mot_de_passe,
+    verifier_mot_de_passe
+)
 
-from db import lire, ecrire
-from security import hacher_mot_de_passe, verifier_mot_de_passe
 
+class ErreurVirement(Exception):
+    def __init__(self, message, status_code=409):
+        super().__init__(message)
+        self.status_code = status_code
 
-# ---------- Utilisateurs ----------
 
 def trouver_utilisateur(login, mot_de_passe):
     sql = """
@@ -49,8 +56,6 @@ def lister_utilisateurs():
     )
 
 
-# ---------- Clients ----------
-
 def lister_clients(nom=None):
     if nom:
         sql = """
@@ -58,6 +63,7 @@ def lister_clients(nom=None):
             FROM clients
             WHERE nom LIKE %s
         """
+
         return lire(sql, (f"%{nom}%",))
 
     return lire(
@@ -83,17 +89,25 @@ def creer_client(nom, prenom, email, telephone):
         VALUES (%s, %s, %s, %s)
     """
 
-    return ecrire(sql, (nom, prenom, email, telephone))
+    return ecrire(
+        sql, (nom, prenom, email, telephone)
+    )
 
 
-def modifier_client(id_client, nom, prenom, email, telephone):
+def modifier_client(
+    id_client, nom, prenom, email, telephone
+):
     sql = """
         UPDATE clients
-        SET nom = %s, prenom = %s, email = %s, telephone = %s
+        SET nom = %s, prenom = %s,
+            email = %s, telephone = %s
         WHERE id = %s
     """
 
-    ecrire(sql, (nom, prenom, email, telephone, id_client))
+    ecrire(
+        sql,
+        (nom, prenom, email, telephone, id_client)
+    )
 
 
 def supprimer_client(id_client):
@@ -102,8 +116,6 @@ def supprimer_client(id_client):
         (id_client,)
     )
 
-
-# ---------- Comptes et transactions ----------
 
 def lister_comptes():
     return lire(
@@ -139,29 +151,93 @@ def lister_transactions(compte_id=None):
 
 
 def virement(source, destination, montant):
-    ecrire(
-        "UPDATE comptes SET solde = solde - %s WHERE id = %s",
-        (montant, source)
-    )
 
-    ecrire(
-        "UPDATE comptes SET solde = solde + %s WHERE id = %s",
-        (montant, destination)
-    )
+    montant = Decimal(str(montant))
 
-    ecrire(
-        """
-        INSERT INTO transactions (compte_id, montant, libelle)
-        VALUES (%s, -(%s), %s)
-        """,
-        (source, montant, "Virement émis")
-    )
+    if (
+        not montant.is_finite()
+        or montant <= 0
+        or montant > Decimal("10000")
+        or montant != montant.quantize(Decimal("0.01"))
+    ):
+        raise ErreurVirement("Montant invalide", 422)
 
-    ecrire(
-        """
-        INSERT INTO transactions (compte_id, montant, libelle)
-        VALUES (%s, %s, %s)
-        """,
-        (destination, montant, "Virement reçu")
-    )
+    if source == destination:
+        raise ErreurVirement(
+            "Les comptes doivent etre distincts", 422
+        )
 
+    connexion = get_connection()
+
+    try:
+        connexion.begin()
+
+        with connexion.cursor() as curseur:
+
+            curseur.execute("""
+                SELECT id, solde
+                FROM comptes
+                WHERE id IN (%s, %s)
+                ORDER BY id
+                FOR UPDATE
+            """, (source, destination))
+
+            comptes = {
+                compte["id"]: compte["solde"]
+                for compte in curseur.fetchall()
+            }
+
+            if source not in comptes:
+                raise ErreurVirement(
+                    "Compte source introuvable", 404
+                )
+
+            if destination not in comptes:
+                raise ErreurVirement(
+                    "Compte destination introuvable", 404
+                )
+
+            if comptes[source] < montant:
+                raise ErreurVirement(
+                    "Solde insuffisant", 409
+                )
+
+            if comptes[destination] + montant > Decimal(
+                "9999999999.99"
+            ):
+                raise ErreurVirement(
+                    "Plafond du solde depasse", 409
+                )
+
+            curseur.execute("""
+                UPDATE comptes
+                SET solde = solde - %s
+                WHERE id = %s
+            """, (montant, source))
+
+            curseur.execute("""
+                UPDATE comptes
+                SET solde = solde + %s
+                WHERE id = %s
+            """, (montant, destination))
+
+            curseur.execute("""
+                INSERT INTO transactions
+                (compte_id, montant, libelle)
+                VALUES (%s, %s, %s)
+            """, (source, -montant, "Virement emis"))
+
+            curseur.execute("""
+                INSERT INTO transactions
+                (compte_id, montant, libelle)
+                VALUES (%s, %s, %s)
+            """, (destination, montant, "Virement recu"))
+
+        connexion.commit()
+
+    except Exception:
+        connexion.rollback()
+        raise
+
+    finally:
+        connexion.close()
