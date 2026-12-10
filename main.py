@@ -101,14 +101,14 @@ def inscription(
         donnees.login,
         donnees.mot_de_passe,
         donnees.role
-    )
+    , role_sql=utilisateur["role"])
 
     return {"id": id_user}
 
 
 @app.get("/utilisateurs")
 def utilisateurs(utilisateur=Depends(admin_uniquement)):
-    return depot.lister_utilisateurs()
+    return depot.lister_utilisateurs(role=utilisateur["role"])
 
 
 @app.get("/clients")
@@ -116,7 +116,7 @@ def clients(
     nom: str | None = Query(default=None, max_length=80),
     utilisateur=Depends(utilisateur_connecte)
 ):
-    return depot.lister_clients(nom)
+    return depot.lister_clients(nom, role=utilisateur["role"])
 
 
 @app.get("/clients/{id_client}")
@@ -124,7 +124,7 @@ def un_client(
     id_client: int = Path(gt=0),
     utilisateur=Depends(utilisateur_connecte)
 ):
-    client = depot.trouver_client(id_client)
+    client = depot.trouver_client(id_client, role=utilisateur["role"])
 
     if not client:
         return JSONResponse(
@@ -143,7 +143,7 @@ def fiche_client(
     id_client: int = Path(gt=0),
     utilisateur=Depends(utilisateur_connecte)
 ):
-    client = depot.trouver_client(id_client)
+    client = depot.trouver_client(id_client, role=utilisateur["role"])
 
     if not client:
         return HTMLResponse(
@@ -179,7 +179,7 @@ def creer_client(
         donnees.prenom,
         donnees.email,
         donnees.telephone
-    )
+    , role=utilisateur["role"])
 
     return {"id": id_client}
 
@@ -190,7 +190,7 @@ def modifier_client(
     id_client: int = Path(gt=0),
     utilisateur=Depends(gestionnaire_ou_admin)
 ):
-    if not depot.trouver_client(id_client):
+    if not depot.trouver_client(id_client, role=utilisateur["role"]):
         return JSONResponse(
             status_code=404,
             content={"message": "Client introuvable"}
@@ -202,7 +202,7 @@ def modifier_client(
         donnees.prenom,
         donnees.email,
         donnees.telephone
-    )
+    , role=utilisateur["role"])
 
     return {"message": "Client modifie"}
 
@@ -212,18 +212,18 @@ def supprimer_client(
     id_client: int = Path(gt=0),
     utilisateur=Depends(admin_uniquement)
 ):
-    if not depot.trouver_client(id_client):
+    if not depot.trouver_client(id_client, role=utilisateur["role"]):
         return JSONResponse(
             status_code=404,
             content={"message": "Client introuvable"}
         )
 
-    depot.supprimer_client(id_client)
+    depot.supprimer_client(id_client, role=utilisateur["role"])
 
 
 @app.get("/comptes")
 def comptes(utilisateur=Depends(utilisateur_connecte)):
-    resultats = depot.lister_comptes()
+    resultats = depot.lister_comptes(role=utilisateur["role"])
 
     if utilisateur["role"] == "lecteur":
         for compte in resultats:
@@ -237,7 +237,7 @@ def un_compte(
     id_compte: int = Path(gt=0),
     utilisateur=Depends(utilisateur_connecte)
 ):
-    compte = depot.trouver_compte(id_compte)
+    compte = depot.trouver_compte(id_compte, role=utilisateur["role"])
 
     if not compte:
         return JSONResponse(
@@ -256,7 +256,7 @@ def transactions(
     compte_id: int | None = Query(default=None, gt=0),
     utilisateur=Depends(utilisateur_connecte)
 ):
-    return depot.lister_transactions(compte_id)
+    return depot.lister_transactions(compte_id, role=utilisateur["role"])
 
 
 @app.post("/virements", status_code=201)
@@ -269,7 +269,7 @@ def faire_virement(
             donnees.source,
             donnees.destination,
             donnees.montant
-        )
+        , role=utilisateur["role"])
 
     except depot.ErreurVirement as exc:
         return JSONResponse(
