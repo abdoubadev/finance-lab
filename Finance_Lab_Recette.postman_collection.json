@@ -1,0 +1,621 @@
+{
+  "info": {
+    "name": "Finance Lab - Recette locale",
+    "_postman_id": "6e3b52e3-a2cd-4c4c-b7df-0893176283a5",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "lecteur_login",
+      "value": "test_argon2",
+      "type": "string"
+    },
+    {
+      "key": "lecteur_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lecteur_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "gestionnaire_login",
+      "value": "marie",
+      "type": "string"
+    },
+    {
+      "key": "gestionnaire_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "gestionnaire_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_login",
+      "value": "admin",
+      "type": "string"
+    },
+    {
+      "key": "admin_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Connexion lecteur",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"login\": \"{{lecteur_login}}\", \"mot_de_passe\": \"{{lecteur_password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { const j = pm.response.json(); pm.collectionVariables.set(\"lecteur_token\", j.access_token); pm.test(\"Role attendu\", () => pm.expect(j.utilisateur.role).to.eql(\"lecteur\")); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Connexion gestionnaire",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"login\": \"{{gestionnaire_login}}\", \"mot_de_passe\": \"{{gestionnaire_password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { const j = pm.response.json(); pm.collectionVariables.set(\"gestionnaire_token\", j.access_token); pm.test(\"Role attendu\", () => pm.expect(j.utilisateur.role).to.eql(\"gestionnaire\")); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Connexion admin",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"login\": \"{{admin_login}}\", \"mot_de_passe\": \"{{admin_password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { const j = pm.response.json(); pm.collectionVariables.set(\"admin_token\", j.access_token); pm.test(\"Role attendu\", () => pm.expect(j.utilisateur.role).to.eql(\"admin\")); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clients sans authentification",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/clients"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "lecteur - clients",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{lecteur_token}}"
+          }
+        ],
+        "url": "{{base_url}}/clients"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "lecteur - comptes",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{lecteur_token}}"
+          }
+        ],
+        "url": "{{base_url}}/comptes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"IBAN conforme au role\", () => { const a=pm.response.json(); pm.expect(a.length).to.be.above(0); a.forEach(c => pm.expect(c.iban.includes(\"*\")).to.eql(true)); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "lecteur - transactions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{lecteur_token}}"
+          }
+        ],
+        "url": "{{base_url}}/transactions"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "lecteur - utilisateurs",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{lecteur_token}}"
+          }
+        ],
+        "url": "{{base_url}}/utilisateurs"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "gestionnaire - clients",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{gestionnaire_token}}"
+          }
+        ],
+        "url": "{{base_url}}/clients"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "gestionnaire - comptes",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{gestionnaire_token}}"
+          }
+        ],
+        "url": "{{base_url}}/comptes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"IBAN conforme au role\", () => { const a=pm.response.json(); pm.expect(a.length).to.be.above(0); a.forEach(c => pm.expect(c.iban.includes(\"*\")).to.eql(false)); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "gestionnaire - transactions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{gestionnaire_token}}"
+          }
+        ],
+        "url": "{{base_url}}/transactions"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "gestionnaire - utilisateurs",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{gestionnaire_token}}"
+          }
+        ],
+        "url": "{{base_url}}/utilisateurs"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "admin - clients",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "url": "{{base_url}}/clients"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "admin - comptes",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "url": "{{base_url}}/comptes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"IBAN conforme au role\", () => { const a=pm.response.json(); pm.expect(a.length).to.be.above(0); a.forEach(c => pm.expect(c.iban.includes(\"*\")).to.eql(false)); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "admin - transactions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "url": "{{base_url}}/transactions"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "admin - utilisateurs",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "url": "{{base_url}}/utilisateurs"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Aucun mot de passe retourne\", () => pm.response.json().forEach(u => pm.expect(u).not.to.have.property(\"mot_de_passe\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lecteur - creation refusee",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{lecteur_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/clients",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nom\": \"Recette\", \"prenom\": \"Postman\", \"email\": \"recette@example.com\", \"telephone\": \"0600000000\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestionnaire - email invalide",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{gestionnaire_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/clients",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nom\": \"Recette\", \"prenom\": \"Postman\", \"email\": \"invalide\", \"telephone\": \"0600000000\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestionnaire - montant negatif refuse",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{gestionnaire_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/virements",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"source\": 1, \"destination\": 2, \"montant\": -1}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestionnaire - montant excessif refuse",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{gestionnaire_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/virements",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"source\": 1, \"destination\": 2, \"montant\": 10001}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
